@@ -1,0 +1,3 @@
+## Nuxt
+
+Use `apps/web` for Nuxt code. Do not move framework code into the repository root. Run `pnpm run check:web` for Nuxt changes.

@@ -1,0 +1,3 @@
+## Nuxt
+
+The Nuxt application is in `apps/web`. Start it with `pnpm run dev:web`. Keep server state and route code in this application.

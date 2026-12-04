@@ -1,0 +1,3 @@
+## Supabase
+
+Add schema changes under `supabase/migrations/`. Do not edit an applied migration. Keep access policy in the migration that creates or changes a table. Never add local Supabase keys to source control.

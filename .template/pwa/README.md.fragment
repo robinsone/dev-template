@@ -1,0 +1,3 @@
+## PWA
+
+`@vite-pwa/nuxt` builds the service worker from `apps/web/nuxt.config.ts`. Update that config and `apps/web/public/manifest.webmanifest` together.

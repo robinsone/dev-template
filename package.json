@@ -1,0 +1,11 @@
+{
+  "name": "dev-template-agent",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "init": "node scripts/init.mjs",
+    "check": "node --check scripts/init.mjs && node --check template.manifest.mjs",
+    "test": "node --test scripts/init.test.mjs"
+  }
+}

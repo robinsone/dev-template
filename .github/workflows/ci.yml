@@ -1,0 +1,18 @@
+name: Template CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, template/implementation]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v3
+      - run: pnpm run check
+      - run: pnpm run test

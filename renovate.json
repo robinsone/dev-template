@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "dependencyDashboard": true,
+  "packageRules": [
+    {
+      "matchPackageNames": ["nuxt", "/^@nuxt\\//", "@vite-pwa/nuxt"],
+      "groupName": "Nuxt"
+    },
+    {
+      "matchPackageNames": ["astro", "/^@astrojs\\//"],
+      "groupName": "Astro"
+    },
+    {
+      "matchPackageNames": ["supabase", "@supabase/supabase-js"],
+      "groupName": "Supabase"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions",
+      "automerge": false
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "matchManagers": ["npm", "cargo"],
+      "automerge": true
+    },
+    {
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    }
+  ]
+}

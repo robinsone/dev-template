@@ -1,0 +1,5 @@
+## Documentation
+
+- Keep project procedures in `docs/workflow.md`.
+- Document commands that work in this checkout.
+- Remove instructions for features that are not selected.

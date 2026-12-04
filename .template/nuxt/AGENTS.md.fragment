@@ -1,0 +1,6 @@
+## Nuxt
+
+- The Nuxt application is in `apps/web`.
+- Keep Nuxt modules, server routes, and UI code in `apps/web`.
+- Run `pnpm run check:web` after Nuxt changes.
+- Use `pnpm run dev:web` for local development.

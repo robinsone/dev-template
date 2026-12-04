@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/project.test.mjs"
+  }
+}

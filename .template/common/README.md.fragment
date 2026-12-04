@@ -1,0 +1,19 @@
+# {{PROJECT_NAME}}
+
+Generated from the Omarchy development template with `{{FEATURE_LIST}}`.
+
+## Install
+
+```sh
+mise install
+pnpm install
+```
+
+Run `mise tasks` to list project tasks.
+
+## Layout
+
+- `package.json`: root scripts and selected JavaScript dependencies
+- `scripts/check.mjs`: no-network project checks
+- `tests/project.test.mjs`: generated project contract tests
+- `.github/workflows/`: CI and dependency update workflows

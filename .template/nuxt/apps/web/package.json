@@ -1,0 +1,13 @@
+{
+  "name": "@project/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "check": "nuxt typecheck"
+  },
+  "dependencies": {
+    "nuxt": "^4.2.0"
+  }
+}

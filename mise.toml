@@ -1,0 +1,12 @@
+[tools]
+node = "22"
+pnpm = "10"
+
+[tasks.init]
+run = "pnpm run init"
+
+[tasks.check]
+run = "pnpm run check"
+
+[tasks.test]
+run = "pnpm run test"

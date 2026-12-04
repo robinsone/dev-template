@@ -1,0 +1,5 @@
+## PWA
+
+- PWA configuration belongs in `apps/web/nuxt.config.ts`.
+- Keep the web manifest in `apps/web/public/manifest.webmanifest`.
+- Treat PWA behavior as part of the Nuxt application check.
