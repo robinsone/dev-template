@@ -2,7 +2,7 @@
 
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline/promises";
-import { basename, dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { common, defaultFeatureIds, featureIds, features } from "../template.manifest.mjs";
 
@@ -125,16 +125,17 @@ function selectedFeatures(ids) {
 
 async function askForConfiguration(options) {
   const defaultName = basename(ROOT);
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    if (!options.yes) {
-      throw new UserError("Non-interactive initialization requires --yes.");
-    }
+  if (options.yes) {
     const name = validateName(options.name ?? defaultName);
     const featureSelection = options.features
       ? parseFeatureList(options.features)
       : [...defaultFeatureIds];
     validateDependencies(featureSelection);
     return { name, selected: featureSelection };
+  }
+
+  if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    throw new UserError("Non-interactive initialization requires --yes.");
   }
 
   const readline = createInterface({ input: process.stdin, output: process.stdout });
@@ -155,13 +156,11 @@ async function askForConfiguration(options) {
         : [];
     validateDependencies(selected);
 
-    if (!options.yes) {
-      const confirmation = await readline.question(
-        `Generate ${name} with ${selected.join(", ") || "base features only"}? [y/N]: `,
-      );
-      if (!/^y(?:es)?$/i.test(confirmation.trim())) {
-        throw new UserError("Initialization cancelled.");
-      }
+    const confirmation = await readline.question(
+      `Generate ${name} with ${selected.join(", ") || "base features only"}? [y/N]: `,
+    );
+    if (!/^y(?:es)?$/i.test(confirmation.trim())) {
+      throw new UserError("Initialization cancelled.");
     }
 
     return { name, selected };

@@ -19,6 +19,39 @@
     },
     {
       "customType": "regex",
+      "managerFilePatterns": ["/^template\\.manifest\\.mjs$/"],
+      "matchStrings": ["node: \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "node-version",
+      "depNameTemplate": "node"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^template\\.manifest\\.mjs$/"],
+      "matchStrings": ["pnpm: \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "npm",
+      "depNameTemplate": "pnpm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.template/common/package\\.json\\.fragment$/"],
+      "matchStrings": ["\"packageManager\": \"pnpm@(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "npm",
+      "depNameTemplate": "pnpm"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts/init\\.mjs$/"],
+      "matchStrings": ["uses: (?<depName>actions/checkout)@(?<currentValue>v[0-9]+)"],
+      "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts/init\\.mjs$/"],
+      "matchStrings": ["uses: (?<depName>jdx/mise-action)@(?<currentValue>v[0-9]+)"],
+      "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": ["/^\\.template/(pwa|supabase)/package\\.json\\.fragment$/"],
       "matchStrings": ["\"(?<depName>@(vite-pwa/nuxt|supabase/supabase-js))\": \"(?<currentValue>[^\"]+)\""],
       "datasourceTemplate": "npm"

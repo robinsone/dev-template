@@ -1,5 +1,5 @@
 {
-  "name": "dev-template-agent",
+  "name": "omarchy-dev-template",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.11.0",

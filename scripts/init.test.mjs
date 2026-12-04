@@ -9,7 +9,7 @@ import test from "node:test";
 const ROOT = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 
 async function copiedTemplate(t) {
-  const parent = await mkdtemp(join(tmpdir(), "dev-template-agent-"));
+  const parent = await mkdtemp(join(tmpdir(), "omarchy-dev-template-"));
   const target = join(parent, "project");
   await cp(ROOT, target, {
     recursive: true,
@@ -26,9 +26,39 @@ function initialize(root, ...arguments_) {
   });
 }
 
+function initializeWithTty(root, ...arguments_) {
+  const command = [
+    process.execPath,
+    join(root, "scripts/init.mjs"),
+    ...arguments_,
+  ]
+    .map((part) => JSON.stringify(part))
+    .join(" ");
+  return spawnSync("script", ["-q", "-e", "-c", command, "/dev/null"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+}
+
 async function json(path) {
   return JSON.parse(await readFile(path, "utf8"));
 }
+
+test("common root only contains generated support files", async (t) => {
+  const root = await copiedTemplate(t);
+  await stat(join(root, ".template/common/root/scripts/check.mjs"));
+  await stat(join(root, ".template/common/root/tests/project.test.mjs"));
+  await assert.rejects(
+    stat(join(root, ".template/common/root/.editorconfig")),
+    /ENOENT/,
+  );
+  await assert.rejects(stat(join(root, ".template/common/root/.gitignore")), /ENOENT/);
+  await assert.rejects(stat(join(root, ".template/common/root/renovate.json")), /ENOENT/);
+  await assert.rejects(
+    stat(join(root, ".template/common/root/.github/workflows/renovate.yml")),
+    /ENOENT/,
+  );
+});
 
 test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t) => {
   const root = await copiedTemplate(t);
@@ -57,6 +87,10 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
   await stat(join(root, "supabase/migrations/20260101000000_create_profiles.sql"));
   await stat(join(root, ".env.example"));
   await stat(join(root, "docs/workflow.md"));
+  await stat(join(root, ".editorconfig"));
+  await stat(join(root, ".gitignore"));
+  await stat(join(root, "renovate.json"));
+  await stat(join(root, ".github/workflows/renovate.yml"));
 
   await assert.rejects(stat(join(root, "apps/site")), /ENOENT/);
   await assert.rejects(stat(join(root, "crates/app")), /ENOENT/);
@@ -196,6 +230,22 @@ test("keeps the base project when every optional feature is off", async (t) => {
   );
 });
 
+test("--yes uses defaults without an explicit name or features on a TTY", async (t) => {
+  const root = await copiedTemplate(t);
+  const result = initializeWithTty(root, "--yes");
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /Project name \[/);
+  assert.doesNotMatch(result.stdout, /Generate /);
+
+  const marker = await json(join(root, ".template-initialized.json"));
+  assert.deepEqual(marker.features, ["nuxt", "pwa", "supabase", "docs"]);
+  assert.equal(marker.name, "project");
+  assert.equal((await json(join(root, "package.json"))).name, "project");
+  await stat(join(root, "apps/web"));
+  await stat(join(root, "supabase"));
+  await stat(join(root, "docs"));
+});
+
 test("preserves user files and refuses source-path collisions", async (t) => {
   const root = await copiedTemplate(t);
   await writeFile(join(root, "notes.txt"), "keep\n");
@@ -235,7 +285,7 @@ test("rejects a repository with an initialization marker clearly", async (t) => 
   const result = initialize(root, "--name", "twice", "--features", "none", "--yes");
   assert.equal(result.status, 2);
   assert.match(result.stderr, /already initialized/);
-  assert.equal((await json(join(root, "package.json"))).name, "dev-template-agent");
+  assert.equal((await json(join(root, "package.json"))).name, "omarchy-dev-template");
 });
 
 test("dry run leaves a copied template unchanged", async (t) => {
