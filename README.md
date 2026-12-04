@@ -1,6 +1,18 @@
-# Omarchy development template
+# Cross-platform development template
 
 Use this repository as a GitHub template, then initialize the clone for the project you want to build.
+
+The template supports Linux, macOS, and Windows as host operating systems. Its checks and generated CI use the same platform-neutral commands on all three systems.
+
+## Prerequisites
+
+- Git
+- mise
+- pnpm
+
+If you select Supabase, also install Docker or a compatible container runtime.
+
+The commands in this guide work from PowerShell, Command Prompt, bash, zsh, and fish. Run each command as one line in your current shell.
 
 ## Create a project
 
@@ -11,7 +23,7 @@ Use this repository as a GitHub template, then initialize the clone for the proj
 
 For a non-interactive run, pass `--name`, `--features`, and `--yes`:
 
-```sh
+```text
 pnpm run init -- --name my-app --features nuxt,pwa,supabase,docs --yes
 ```
 
@@ -32,7 +44,7 @@ The initializer generates `package.json`, `mise.toml`, documentation for AI tool
 
 ## Validate the template
 
-```sh
+```text
 node --test scripts/init.test.mjs
 node scripts/init.mjs --help
 ```

@@ -1,10 +1,16 @@
 # {{PROJECT_NAME}}
 
-Generated from the Omarchy development template with `{{FEATURE_LIST}}`.
+Generated with `{{FEATURE_LIST}}`.
+
+## Supported hosts and prerequisites
+
+Supported host operating systems are Linux, macOS, and Windows. Install Git, mise, and pnpm before setup.
+
+The workflow is platform-neutral. The same commands run from PowerShell, Command Prompt, bash, zsh, and fish. Run each command as one line in your current shell.
 
 ## Install
 
-```sh
+```text
 mise install
 pnpm install
 ```

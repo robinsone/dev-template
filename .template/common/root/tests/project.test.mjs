@@ -5,7 +5,14 @@ import test from "node:test";
 const marker = JSON.parse(await readFile(".template-initialized.json", "utf8"));
 
 test("generated contract files exist", async () => {
-  const paths = ["package.json", "README.md", "AGENTS.md", "mise.toml", ...marker.areas];
+  const paths = [
+    "package.json",
+    "README.md",
+    "AGENTS.md",
+    ".gitattributes",
+    "mise.toml",
+    ...marker.areas,
+  ];
   await Promise.all(paths.map((path) => access(path)));
 });
 

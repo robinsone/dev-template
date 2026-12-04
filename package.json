@@ -1,5 +1,5 @@
 {
-  "name": "omarchy-dev-template",
+  "name": "cross-platform-dev-template",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.11.0",

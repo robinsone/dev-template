@@ -8,6 +8,7 @@ const rootPackage = JSON.parse(await readFile(join(root, "package.json"), "utf8"
 const required = [
   "README.md",
   "AGENTS.md",
+  ".gitattributes",
   ".github/copilot-instructions.md",
   ".github/workflows/ci.yml",
   "mise.toml",

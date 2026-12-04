@@ -3,3 +3,5 @@
 Use `.template-initialized.json` to determine the selected project shape. Do not run commands for directories that are not present.
 
 Keep changes within the matching application or service boundary. Use the root `check` and `test` commands before asking for review. Keep generated AI instructions aligned with `AGENTS.md`.
+
+Keep new commands platform-neutral across Linux, macOS, and Windows. Do not require a Unix shell.

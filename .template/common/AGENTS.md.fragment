@@ -17,6 +17,8 @@ This project was initialized with `{{FEATURE_LIST}}`. Trust `.template-initializ
 - `pnpm run test`
 - `mise tasks`
 
+The project supports Linux, macOS, and Windows. Keep commands platform-neutral and usable from PowerShell, Command Prompt, bash, zsh, and fish.
+
 ## Boundaries and extension rules
 
 Keep framework code inside its selected application directory. Keep shared root commands in `package.json`. Keep packages from other ecosystems outside the pnpm workspace. When you add an area, update its code, checks, root manifests, workflows, and these instructions in the same change.

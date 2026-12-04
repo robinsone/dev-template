@@ -2,4 +2,6 @@
 
 The database schema lives in `supabase/migrations`. The root package includes `@supabase/supabase-js`. Copy `.env.example` to `.env`, run `pnpm run db:start`, then use `pnpm run db:reset` to apply migrations from a clean local database.
 
+Supabase requires Docker or a compatible container runtime on Linux, macOS, and Windows.
+
 Write schema changes as new migration files. Do not edit an applied migration.

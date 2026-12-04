@@ -7,13 +7,17 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const ROOT = dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
+const CI_OPERATING_SYSTEMS = ["ubuntu-latest", "macos-latest", "windows-latest"];
+const FORMER_TEMPLATE_BRAND = ["Oma", "rchy"].join("");
+const UNIX_PSEUDO_TTY_COMMAND = ["script", "-q"].join(" ");
+const UNIX_NULL_DEVICE = ["", "dev", "null"].join("/");
 
 async function copiedTemplate(t) {
-  const parent = await mkdtemp(join(tmpdir(), "omarchy-dev-template-"));
+  const parent = await mkdtemp(join(tmpdir(), "dev-template-"));
   const target = join(parent, "project");
   await cp(ROOT, target, {
     recursive: true,
-    filter: (source) => !source.split("/").includes(".git"),
+    filter: (source) => !source.split(/[\\/]/).includes(".git"),
   });
   t.after(() => rm(parent, { recursive: true, force: true }));
   return target;
@@ -26,22 +30,20 @@ function initialize(root, ...arguments_) {
   });
 }
 
-function initializeWithTty(root, ...arguments_) {
-  const command = [
-    process.execPath,
-    join(root, "scripts/init.mjs"),
-    ...arguments_,
-  ]
-    .map((part) => JSON.stringify(part))
-    .join(" ");
-  return spawnSync("script", ["-q", "-e", "-c", command, "/dev/null"], {
-    cwd: root,
-    encoding: "utf8",
-  });
-}
-
 async function json(path) {
   return JSON.parse(await readFile(path, "utf8"));
+}
+
+async function assertCiMatrix(path) {
+  const workflow = await readFile(path, "utf8");
+  const matrices = [...workflow.matchAll(/^\s+os: \[([^\]]+)\]$/gm)];
+  assert.equal(matrices.length, 1, `${path} must define one runner OS matrix`);
+  assert.deepEqual(
+    matrices[0][1].split(",").map((value) => value.trim()),
+    CI_OPERATING_SYSTEMS,
+  );
+  assert.match(workflow, /^\s+fail-fast: false$/m);
+  assert.match(workflow, /^\s+runs-on: \$\{\{ matrix\.os \}\}$/m);
 }
 
 test("common root only contains generated support files", async (t) => {
@@ -58,6 +60,30 @@ test("common root only contains generated support files", async (t) => {
     stat(join(root, ".template/common/root/.github/workflows/renovate.yml")),
     /ENOENT/,
   );
+});
+
+test("template CI uses the supported operating system matrix", async () => {
+  const workflowPath = join(ROOT, ".github/workflows/ci.yml");
+  await assertCiMatrix(workflowPath);
+  const workflow = await readFile(workflowPath, "utf8");
+  assert.match(workflow, /branches: \[main\]/);
+  assert.doesNotMatch(workflow, /template\/implementation/);
+});
+
+test("Renovate custom managers can still update generated action tags", async () => {
+  const renovate = await json(join(ROOT, "renovate.json"));
+  const initializer = await readFile(join(ROOT, "scripts/init.mjs"), "utf8");
+  const managers = renovate.customManagers.filter(
+    (manager) => manager.managerFilePatterns?.[0] === "/^scripts/init\\.mjs$/",
+  );
+
+  assert.equal(managers.length, 2);
+  for (const manager of managers) {
+    assert.ok(
+      manager.matchStrings.some((pattern) => new RegExp(pattern).test(initializer)),
+      `No initializer action matched ${manager.matchStrings.join(", ")}`,
+    );
+  }
 });
 
 test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t) => {
@@ -88,6 +114,7 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
   await stat(join(root, ".env.example"));
   await stat(join(root, "docs/workflow.md"));
   await stat(join(root, ".editorconfig"));
+  await stat(join(root, ".gitattributes"));
   await stat(join(root, ".gitignore"));
   await stat(join(root, "renovate.json"));
   await stat(join(root, ".github/workflows/renovate.yml"));
@@ -103,6 +130,8 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
   assert.match(readme, /Supabase/);
   assert.doesNotMatch(readme, /apps\/site/);
   assert.doesNotMatch(readme, /crates\/app/);
+  assert.match(readme, /Linux, macOS, and Windows/);
+  assert.doesNotMatch(readme, new RegExp(FORMER_TEMPLATE_BRAND));
 
   const agents = await readFile(join(root, "AGENTS.md"), "utf8");
   assert.match(agents, /apps\/web/);
@@ -117,6 +146,7 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
   assert.match(ci, /supabase --version/);
   assert.doesNotMatch(ci, /check:site/);
   assert.doesNotMatch(ci, /cargo /);
+  await assertCiMatrix(join(root, ".github/workflows/ci.yml"));
 
   const generatedCheck = spawnSync(process.execPath, ["scripts/check.mjs"], {
     cwd: root,
@@ -186,6 +216,7 @@ test("initializes Astro and Rust without JavaScript frameworks not selected", as
   assert.match(ci, /cargo test --workspace/);
   assert.doesNotMatch(ci, /check:web/);
   assert.doesNotMatch(ci, /supabase --version/);
+  await assertCiMatrix(join(root, ".github/workflows/ci.yml"));
 
   const generatedCheck = spawnSync(process.execPath, ["scripts/check.mjs"], {
     cwd: root,
@@ -218,11 +249,18 @@ test("keeps the base project when every optional feature is off", async (t) => {
   await assert.rejects(stat(join(root, "supabase")), /ENOENT/);
   await assert.rejects(stat(join(root, "crates")), /ENOENT/);
   await assert.rejects(stat(join(root, "docs")), /ENOENT/);
+  await stat(join(root, ".gitattributes"));
   const generatedCheck = spawnSync(process.execPath, ["scripts/check.mjs"], {
     cwd: root,
     encoding: "utf8",
   });
   assert.equal(generatedCheck.status, 0, generatedCheck.stderr);
+  const generatedTests = spawnSync(process.execPath, ["--test", "tests/project.test.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(generatedTests.status, 0, generatedTests.stderr);
+  await assertCiMatrix(join(root, ".github/workflows/ci.yml"));
   const agents = await readFile(join(root, "AGENTS.md"), "utf8");
   assert.doesNotMatch(
     agents,
@@ -230,9 +268,9 @@ test("keeps the base project when every optional feature is off", async (t) => {
   );
 });
 
-test("--yes uses defaults without an explicit name or features on a TTY", async (t) => {
+test("--yes uses defaults without an interactive prompt", async (t) => {
   const root = await copiedTemplate(t);
-  const result = initializeWithTty(root, "--yes");
+  const result = initialize(root, "--yes");
   assert.equal(result.status, 0, result.stderr);
   assert.doesNotMatch(result.stdout, /Project name \[/);
   assert.doesNotMatch(result.stdout, /Generate /);
@@ -244,6 +282,23 @@ test("--yes uses defaults without an explicit name or features on a TTY", async 
   await stat(join(root, "apps/web"));
   await stat(join(root, "supabase"));
   await stat(join(root, "docs"));
+});
+
+test("tests and user-facing files contain no Unix-only commands", async () => {
+  const testSource = await readFile(join(ROOT, "scripts/init.test.mjs"), "utf8");
+  assert.equal(testSource.includes(UNIX_PSEUDO_TTY_COMMAND), false);
+  assert.equal(testSource.includes(UNIX_NULL_DEVICE), false);
+
+  for (const path of [
+    "README.md",
+    ".github/copilot-instructions.md",
+    ".template/common/README.md.fragment",
+    ".template/common/AGENTS.md.fragment",
+    ".template/common/copilot-instructions.md.fragment",
+  ]) {
+    const text = await readFile(join(ROOT, path), "utf8");
+    assert.equal(text.includes(FORMER_TEMPLATE_BRAND), false);
+  }
 });
 
 test("preserves user files and refuses source-path collisions", async (t) => {
@@ -285,7 +340,10 @@ test("rejects a repository with an initialization marker clearly", async (t) => 
   const result = initialize(root, "--name", "twice", "--features", "none", "--yes");
   assert.equal(result.status, 2);
   assert.match(result.stderr, /already initialized/);
-  assert.equal((await json(join(root, "package.json"))).name, "omarchy-dev-template");
+  assert.equal(
+    (await json(join(root, "package.json"))).name,
+    "cross-platform-dev-template",
+  );
 });
 
 test("dry run leaves a copied template unchanged", async (t) => {
