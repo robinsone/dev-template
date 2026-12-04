@@ -33,7 +33,7 @@ The initializer generates `package.json`, `mise.toml`, documentation for AI tool
 
 ## Available features
 
-- `nuxt`: Nuxt application in `apps/web`
+- `nuxt`: Nuxt application with Nuxt UI in `apps/web`
 - `pwa`: PWA support for Nuxt
 - `astro`: Astro site in `apps/site`
 - `supabase`: local database setup in `supabase`

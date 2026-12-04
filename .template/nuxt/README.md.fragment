@@ -1,3 +1,8 @@
 ## Nuxt
 
-The Nuxt application is in `apps/web`. Start it with `pnpm run dev:web`. Keep server state and route code in this application.
+The Nuxt application is in `apps/web` and includes Nuxt UI. Start it with `pnpm run dev:web`.
+
+- Put pages in `apps/web/app/pages`.
+- Put reusable Vue components in `apps/web/app/components`.
+- Put global styles in `apps/web/app/assets/css`.
+- Configure Nuxt UI colors in `apps/web/app/app.config.ts`.

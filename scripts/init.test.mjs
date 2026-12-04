@@ -11,6 +11,19 @@ const CI_OPERATING_SYSTEMS = ["ubuntu-latest", "macos-latest", "windows-latest"]
 const FORMER_TEMPLATE_BRAND = ["Oma", "rchy"].join("");
 const UNIX_PSEUDO_TTY_COMMAND = ["script", "-q"].join(" ");
 const UNIX_NULL_DEVICE = ["", "dev", "null"].join("/");
+const NUXT_COMPATIBILITY_DATE = "2026-06-30";
+const NUXT_CONFIG_PATTERNS = [
+  /@nuxt\/eslint/,
+  /@nuxt\/ui/,
+  /css: \['~\/assets\/css\/main\.css'\]/,
+  /'no-unknown-classes': 'error'/,
+  /'no-conflicting-classes': 'error'/,
+  /'no-palette-colors': 'error'/,
+  /routeRules:/,
+  /prerender: true/,
+  /commaDangle: 'never'/,
+  /braceStyle: '1tbs'/,
+];
 
 async function copiedTemplate(t) {
   const parent = await mkdtemp(join(tmpdir(), "dev-template-"));
@@ -44,6 +57,124 @@ async function assertCiMatrix(path) {
   );
   assert.match(workflow, /^\s+fail-fast: false$/m);
   assert.match(workflow, /^\s+runs-on: \$\{\{ matrix\.os \}\}$/m);
+}
+
+async function assertNuxtUiConfig(path, { pwa }) {
+  const config = await readFile(path, "utf8");
+  for (const pattern of NUXT_CONFIG_PATTERNS) {
+    assert.match(config, pattern, `${path} is missing ${pattern}`);
+  }
+  assert.match(
+    config,
+    new RegExp(`compatibilityDate: '${NUXT_COMPATIBILITY_DATE}'`),
+  );
+
+  if (pwa) {
+    assert.match(config, /@vite-pwa\/nuxt/);
+    assert.match(config, /registerType: 'autoUpdate'/);
+  } else {
+    assert.doesNotMatch(config, /@vite-pwa\/nuxt/);
+    assert.doesNotMatch(config, /\bpwa:/);
+  }
+}
+
+async function assertNuxtUiApplication(root, { name, pwa }) {
+  const webManifest = await json(join(root, "apps/web/package.json"));
+  assert.equal(webManifest.name, `${name}-web`);
+  assert.deepEqual(webManifest.dependencies, {
+    "@iconify-json/lucide": "^1.2.161",
+    "@iconify-json/simple-icons": "^1.2.104",
+    "@nuxt/ui": "^4.13.1",
+    nuxt: "^4.7.0",
+    tailwindcss: "^4.3.5",
+    ...(pwa ? { "@vite-pwa/nuxt": "^1.1.0" } : {}),
+  });
+  assert.deepEqual(webManifest.devDependencies, {
+    "@nuxt/eslint": "^1.17.0",
+    eslint: "^10.16.0",
+    "eslint-plugin-better-tailwindcss": "^4.11.0",
+    typescript: "^6.0.3",
+    "vue-tsc": "^3.3.14",
+  });
+  assert.deepEqual(
+    {
+      dev: webManifest.scripts.dev,
+      build: webManifest.scripts.build,
+      preview: webManifest.scripts.preview,
+      postinstall: webManifest.scripts.postinstall,
+      lint: webManifest.scripts.lint,
+      typecheck: webManifest.scripts.typecheck,
+    },
+    {
+      dev: "nuxt dev",
+      build: "nuxt build",
+      preview: "nuxt preview",
+      postinstall: "nuxt prepare",
+      lint: "eslint .",
+      typecheck: "nuxt typecheck",
+    },
+  );
+
+  if (pwa) {
+    assert.equal(webManifest.dependencies["@vite-pwa/nuxt"], "^1.1.0");
+  } else {
+    assert.ok(!webManifest.dependencies["@vite-pwa/nuxt"]);
+  }
+
+  for (const path of [
+    "NOTICE.md",
+    "app/app.vue",
+    "app/app.config.ts",
+    "app/assets/css/main.css",
+    "app/pages/index.vue",
+    "eslint.config.mjs",
+    "tsconfig.json",
+  ]) {
+    await stat(join(root, "apps/web", path));
+  }
+
+  const css = await readFile(join(root, "apps/web/app/assets/css/main.css"), "utf8");
+  assert.match(css, /@import "tailwindcss";/);
+  assert.match(css, /@import "@nuxt\/ui";/);
+
+  const app = await readFile(join(root, "apps/web/app/app.vue"), "utf8");
+  assert.match(app, /<UApp>/);
+  assert.match(app, /<UHeader>/);
+  assert.match(app, /<NuxtPage \/>/);
+  assert.doesNotMatch(app, /TemplateMenu|AppLogo|ui\.nuxt\.com|github\.com/);
+
+  const page = await readFile(join(root, "apps/web/app/pages/index.vue"), "utf8");
+  assert.match(page, /Nuxt UI installed/);
+  assert.match(page, /<UCard(?:\s|>)/);
+  assert.doesNotMatch(page, /TemplateMenu|AppLogo|ui\.nuxt\.com|github\.com/);
+
+  const appConfig = await readFile(join(root, "apps/web/app/app.config.ts"), "utf8");
+  assert.match(appConfig, /primary: 'green'/);
+  assert.match(appConfig, /neutral: 'slate'/);
+
+  const eslintConfig = await readFile(join(root, "apps/web/eslint.config.mjs"), "utf8");
+  assert.match(eslintConfig, /\.nuxt\/eslint\.config\.mjs/);
+
+  await assertNuxtUiConfig(join(root, "apps/web/nuxt.config.ts"), { pwa });
+
+  const rootManifest = await json(join(root, "package.json"));
+  assert.equal(
+    rootManifest.scripts["check:web"],
+    'pnpm --dir apps/web run "/^(lint|typecheck)$/"',
+  );
+
+  for (const path of ["README.md", "AGENTS.md", ".github/copilot-instructions.md"]) {
+    const guidance = await readFile(join(root, path), "utf8");
+    assert.match(guidance, /Nuxt UI/);
+    for (const target of [
+      "apps/web/app/pages",
+      "apps/web/app/components",
+      "apps/web/app/assets/css",
+      "apps/web/app/app.config.ts",
+    ]) {
+      assert.match(guidance, new RegExp(target.replaceAll(".", "\\.")));
+    }
+  }
 }
 
 test("common root only contains generated support files", async (t) => {
@@ -86,6 +217,13 @@ test("Renovate custom managers can still update generated action tags", async ()
   }
 });
 
+test("PWA Nuxt config retains the Nuxt UI base settings", async () => {
+  const base = join(ROOT, ".template/nuxt/apps/web/nuxt.config.ts");
+  const pwa = join(ROOT, ".template/pwa/apps/web/nuxt.config.ts");
+  await assertNuxtUiConfig(base, { pwa: false });
+  await assertNuxtUiConfig(pwa, { pwa: true });
+});
+
 test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t) => {
   const root = await copiedTemplate(t);
   const result = initialize(
@@ -105,10 +243,7 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
   assert.ok(!manifest.scripts["check:site"]);
   assert.equal(manifest.dependencies["@supabase/supabase-js"], "^2.0.0");
 
-  const webManifest = await json(join(root, "apps/web/package.json"));
-  assert.equal(webManifest.name, "nuxt-app-web");
-  assert.equal(webManifest.dependencies.nuxt, "^4.2.0");
-  assert.ok(webManifest.dependencies["@vite-pwa/nuxt"]);
+  await assertNuxtUiApplication(root, { name: "nuxt-app", pwa: true });
   await stat(join(root, "apps/web/public/manifest.webmanifest"));
   await stat(join(root, "supabase/migrations/20260101000000_create_profiles.sql"));
   await stat(join(root, ".env.example"));
@@ -146,6 +281,42 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
   assert.match(ci, /supabase --version/);
   assert.doesNotMatch(ci, /check:site/);
   assert.doesNotMatch(ci, /cargo /);
+  await assertCiMatrix(join(root, ".github/workflows/ci.yml"));
+
+  const generatedCheck = spawnSync(process.execPath, ["scripts/check.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(generatedCheck.status, 0, generatedCheck.stderr);
+  const generatedTests = spawnSync(process.execPath, ["--test", "tests/project.test.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(generatedTests.status, 0, generatedTests.stderr);
+});
+
+test("initializes Nuxt UI without PWA", async (t) => {
+  const root = await copiedTemplate(t);
+  const result = initialize(
+    root,
+    "--name",
+    "nuxt-only",
+    "--features",
+    "nuxt",
+    "--yes",
+  );
+  assert.equal(result.status, 0, result.stderr);
+
+  assert.deepEqual((await json(join(root, "package.json"))).workspaces, ["apps/web"]);
+  await assertNuxtUiApplication(root, { name: "nuxt-only", pwa: false });
+  await assert.rejects(
+    stat(join(root, "apps/web/public/manifest.webmanifest")),
+    /ENOENT/,
+  );
+  await assert.rejects(stat(join(root, "apps/web/public/icon.svg")), /ENOENT/);
+
+  const ci = await readFile(join(root, ".github/workflows/ci.yml"), "utf8");
+  assert.match(ci, /pnpm run check:web/);
   await assertCiMatrix(join(root, ".github/workflows/ci.yml"));
 
   const generatedCheck = spawnSync(process.execPath, ["scripts/check.mjs"], {

@@ -1,6 +1,11 @@
 ## Nuxt
 
 - The Nuxt application is in `apps/web`.
+- Nuxt UI is the included component system.
+- Keep pages in `apps/web/app/pages`.
+- Keep reusable Vue components in `apps/web/app/components`.
+- Keep global styles in `apps/web/app/assets/css`.
+- Configure Nuxt UI colors in `apps/web/app/app.config.ts`.
 - Keep Nuxt modules, server routes, and UI code in `apps/web`.
 - Run `pnpm run check:web` after Nuxt changes.
 - Use `pnpm run dev:web` for local development.

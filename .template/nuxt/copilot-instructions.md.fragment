@@ -1,3 +1,5 @@
 ## Nuxt
 
-Use `apps/web` for Nuxt code. Do not move framework code into the repository root. Run `pnpm run check:web` for Nuxt changes.
+Use `apps/web` for Nuxt code and Nuxt UI components. Put pages in `apps/web/app/pages`, reusable components in `apps/web/app/components`, global styles in `apps/web/app/assets/css`, and Nuxt UI color settings in `apps/web/app/app.config.ts`.
+
+Do not move framework code into the repository root. Run `pnpm run check:web` for Nuxt changes.

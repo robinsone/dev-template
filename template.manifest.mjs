@@ -74,11 +74,13 @@ export const common = Object.freeze({
 export const features = Object.freeze({
   nuxt: Object.freeze({
     id: "nuxt",
-    label: "Nuxt",
-    description: "Nuxt application in apps/web",
+    label: "Nuxt UI",
+    description: "Nuxt application with Nuxt UI in apps/web",
     default: true,
     dependencies: Object.freeze([]),
-    sourcePaths: Object.freeze([{ from: ".template/nuxt/apps/web", to: "apps/web" }]),
+    sourcePaths: Object.freeze([
+      { from: ".template/nuxt/apps/web", to: "apps/web", render: true },
+    ]),
     packageFragments: Object.freeze([
       { source: ".template/nuxt/package.json.fragment", target: "package.json" },
     ]),
