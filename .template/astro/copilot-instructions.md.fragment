@@ -1,0 +1,3 @@
+## Astro
+
+Use `apps/site` for Astro code. Keep content and site assets inside the Astro application. Run `pnpm run check:site` for Astro changes.

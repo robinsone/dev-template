@@ -1,0 +1,3 @@
+## Astro
+
+The Astro site is in `apps/site`. Start it with `pnpm run dev:site`. Keep static pages and site-specific assets in this directory.

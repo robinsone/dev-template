@@ -1,0 +1,6 @@
+## Astro
+
+- The Astro site is in `apps/site`.
+- Keep pages and site assets in `apps/site`.
+- Run `pnpm run check:site` after Astro changes.
+- Use `pnpm run dev:site` for local development.

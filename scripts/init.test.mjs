@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -95,6 +95,92 @@ test("rejects PWA without Nuxt without changing the template copy", async (t) =>
   assert.match(result.stderr, /pwa requires nuxt/);
   assert.equal(await readFile(join(root, "package.json"), "utf8"), before);
   await assert.rejects(stat(join(root, ".template-initialized.json")), /ENOENT/);
+});
+
+test("initializes Astro and Rust without JavaScript frameworks not selected", async (t) => {
+  const root = await copiedTemplate(t);
+  const result = initialize(
+    root,
+    "--name",
+    "astro-rust",
+    "--features",
+    "astro,rust",
+    "--yes",
+  );
+  assert.equal(result.status, 0, result.stderr);
+
+  const manifest = await json(join(root, "package.json"));
+  assert.deepEqual(manifest.workspaces, ["apps/site"]);
+  assert.ok(manifest.scripts["check:site"]);
+  assert.ok(!manifest.scripts["check:web"]);
+  assert.deepEqual(
+    (await json(join(root, "apps/site/package.json"))).dependencies,
+    { astro: "^5.16.0" },
+  );
+  await stat(join(root, "crates/app/src/main.rs"));
+  await stat(join(root, "Cargo.toml"));
+
+  await assert.rejects(stat(join(root, "apps/web")), /ENOENT/);
+  await assert.rejects(stat(join(root, "supabase")), /ENOENT/);
+  await assert.rejects(stat(join(root, "docs")), /ENOENT/);
+  await assert.rejects(stat(join(root, ".env.example")), /ENOENT/);
+
+  const workspace = await readFile(join(root, "pnpm-workspace.yaml"), "utf8");
+  assert.match(workspace, /apps\/site/);
+  assert.doesNotMatch(workspace, /apps\/web/);
+
+  const agents = await readFile(join(root, "AGENTS.md"), "utf8");
+  assert.match(agents, /apps\/site/);
+  assert.match(agents, /crates\/app/);
+  assert.doesNotMatch(agents, /apps\/web/);
+  assert.doesNotMatch(agents, /supabase\/migrations/);
+
+  const ci = await readFile(join(root, ".github/workflows/ci.yml"), "utf8");
+  assert.match(ci, /pnpm run check:site/);
+  assert.match(ci, /cargo test --workspace/);
+  assert.doesNotMatch(ci, /check:web/);
+  assert.doesNotMatch(ci, /supabase --version/);
+
+  const generatedCheck = spawnSync(process.execPath, ["scripts/check.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(generatedCheck.status, 0, generatedCheck.stderr);
+});
+
+test("keeps the base project when every optional feature is off", async (t) => {
+  const root = await copiedTemplate(t);
+  const result = initialize(
+    root,
+    "--name",
+    "base-project",
+    "--features",
+    "none",
+    "--yes",
+  );
+  assert.equal(result.status, 0, result.stderr);
+
+  const manifest = await json(join(root, "package.json"));
+  assert.ok(!manifest.workspaces);
+  await assert.rejects(stat(join(root, "pnpm-workspace.yaml")), /ENOENT/);
+  await assert.rejects(stat(join(root, "apps")), /ENOENT/);
+  await assert.rejects(stat(join(root, "supabase")), /ENOENT/);
+  await assert.rejects(stat(join(root, "crates")), /ENOENT/);
+  await assert.rejects(stat(join(root, "docs")), /ENOENT/);
+  const generatedCheck = spawnSync(process.execPath, ["scripts/check.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(generatedCheck.status, 0, generatedCheck.stderr);
+});
+
+test("rejects a repository with an initialization marker clearly", async (t) => {
+  const root = await copiedTemplate(t);
+  await writeFile(join(root, ".template-initialized.json"), '{"version":1}\n');
+  const result = initialize(root, "--name", "twice", "--features", "none", "--yes");
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /already initialized/);
+  assert.equal((await json(join(root, "package.json"))).name, "dev-template-agent");
 });
 
 test("dry run leaves a copied template unchanged", async (t) => {

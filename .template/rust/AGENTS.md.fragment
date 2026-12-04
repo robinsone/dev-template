@@ -1,0 +1,7 @@
+## Rust
+
+- The Cargo workspace is defined by `Cargo.toml`.
+- Keep the Rust application in `crates/app`.
+- Keep Rust dependencies in the crate manifest.
+- Run `mise run rust:check` and `mise run rust:test`.
+- Do not add Cargo crates to the pnpm workspace.

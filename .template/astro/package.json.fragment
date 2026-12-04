@@ -1,0 +1,7 @@
+{
+  "scripts": {
+    "dev:site": "pnpm --dir apps/site dev",
+    "build:site": "pnpm --dir apps/site build",
+    "check:site": "pnpm --dir apps/site check"
+  }
+}

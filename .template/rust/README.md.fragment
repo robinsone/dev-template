@@ -1,0 +1,3 @@
+## Rust
+
+The Rust workspace is rooted at `Cargo.toml`. Its application is in `crates/app`. Run `mise run rust:check` and `mise run rust:test` from the repository root.

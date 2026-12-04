@@ -1,0 +1,3 @@
+## Rust
+
+Keep Rust code under `crates/app` and workspace configuration in `Cargo.toml`. Run the Rust mise tasks after Cargo or Rust changes.
