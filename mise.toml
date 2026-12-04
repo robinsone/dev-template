@@ -1,6 +1,8 @@
 [tools]
 node = "22"
 pnpm = "10"
+"aqua:supabase/cli" = "2"
+rust = "1"
 
 [tasks.init]
 run = "pnpm run init"

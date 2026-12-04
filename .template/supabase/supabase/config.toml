@@ -1,4 +1,4 @@
-project_id = "{{PROJECT_NAME}}"
+project_id = "{{PROJECT_ID}}"
 
 [api]
 enabled = true

@@ -140,7 +140,7 @@ async function askForConfiguration(options) {
   const readline = createInterface({ input: process.stdin, output: process.stdout });
   try {
     const nameInput = await readline.question(`Project name [${defaultName}]: `);
-    const name = validateName(options.name ?? nameInput.trim() ?? defaultName);
+    const name = validateName(options.name ?? (nameInput.trim() || defaultName));
     const featureDefault = (options.features
       ? parseFeatureList(options.features)
       : [...defaultFeatureIds]
@@ -198,9 +198,29 @@ async function loadFragments(paths) {
 }
 
 function substitute(text, name, selected) {
+  const projectId = name.replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
   return text
     .replaceAll("{{PROJECT_NAME}}", name)
+    .replaceAll("{{PROJECT_ID}}", projectId)
     .replaceAll("{{FEATURE_LIST}}", selected.join(", ") || "base");
+}
+
+function substituteJson(value, name, selected) {
+  if (typeof value === "string") {
+    return substitute(value, name, selected);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => substituteJson(item, name, selected));
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        substituteJson(item, name, selected),
+      ]),
+    );
+  }
+  return value;
 }
 
 function renderToml(tools, tasks) {
@@ -209,7 +229,7 @@ function renderToml(tools, tasks) {
     lines.push(`${JSON.stringify(name)} = ${JSON.stringify(version)}`);
   }
   for (const task of tasks) {
-    lines.push("", `[tasks.${task.name}]`, `run = ${JSON.stringify(task.run)}`);
+    lines.push("", `[tasks.${JSON.stringify(task.name)}]`, `run = ${JSON.stringify(task.run)}`);
   }
   return lines.join("\n") + "\n";
 }
@@ -244,7 +264,19 @@ ${steps}
 `;
 }
 
-async function copySourcePath(sourcePath) {
+async function renderCopiedText(path, name, selected) {
+  const pathStat = await stat(path);
+  if (pathStat.isDirectory()) {
+    for (const entry of await readdir(path)) {
+      await renderCopiedText(join(path, entry), name, selected);
+    }
+    return;
+  }
+  const text = await readFile(path, "utf8");
+  await writeFile(path, substitute(text, name, selected));
+}
+
+async function copySourcePath(sourcePath, name, selected) {
   const source = join(ROOT, sourcePath.from);
   const target = join(ROOT, sourcePath.to);
   const sourceStat = await stat(source);
@@ -253,11 +285,17 @@ async function copySourcePath(sourcePath) {
   if (sourceStat.isDirectory() && sourcePath.to === ".") {
     for (const entry of await readdir(source)) {
       await cp(join(source, entry), join(ROOT, entry), { recursive: true, force: true });
+      if (sourcePath.render) {
+        await renderCopiedText(join(ROOT, entry), name, selected);
+      }
     }
     return;
   }
 
   await cp(source, target, { recursive: true, force: true });
+  if (sourcePath.render) {
+    await renderCopiedText(target, name, selected);
+  }
 }
 
 async function preflight() {
@@ -271,6 +309,38 @@ async function preflight() {
     if (error.code !== "ENOENT") {
       throw error;
     }
+  }
+}
+
+async function assertWritableSelection(selected) {
+  const targets = selectedFeatures(selected)
+    .flatMap((feature) => feature.sourcePaths)
+    .filter((sourcePath) => sourcePath.to !== ".")
+    .map((sourcePath) => sourcePath.to);
+
+  if (
+    selectedFeatures(selected).some((feature) => feature.workspacePackages.length > 0)
+  ) {
+    targets.push("pnpm-workspace.yaml");
+  }
+
+  const conflicts = [];
+  for (const target of [...new Set(targets)]) {
+    try {
+      await stat(join(ROOT, target));
+      conflicts.push(target);
+    } catch (error) {
+      if (error.code !== "ENOENT") {
+        throw error;
+      }
+    }
+  }
+
+  if (conflicts.length > 0) {
+    throw new UserError(
+      `Refusing to overwrite existing paths: ${conflicts.join(", ")}. ` +
+        "Move user-owned files before initializing.",
+    );
   }
 }
 
@@ -291,11 +361,11 @@ function printPlan(generationPlan) {
 async function writeGeneratedFiles(name, selected) {
   const chosen = selectedFeatures(selected);
   for (const sourcePath of common.sourcePaths) {
-    await copySourcePath(sourcePath);
+    await copySourcePath(sourcePath, name, selected);
   }
   for (const feature of chosen) {
     for (const sourcePath of feature.sourcePaths) {
-      await copySourcePath(sourcePath);
+      await copySourcePath(sourcePath, name, selected);
     }
   }
 
@@ -330,7 +400,10 @@ async function writeGeneratedFiles(name, selected) {
   for (const [target, manifest] of manifests) {
     const path = join(ROOT, target);
     await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, JSON.stringify(manifest, null, 2) + "\n");
+    await writeFile(
+      path,
+      JSON.stringify(substituteJson(manifest, name, selected), null, 2) + "\n",
+    );
   }
 
   const workspacePackages = chosen.flatMap((feature) => feature.workspacePackages);
@@ -386,6 +459,10 @@ async function writeGeneratedFiles(name, selected) {
         features: selected,
         areas: generationPlan.areas,
         javascriptWorkspaces: workspacePackages,
+        unselectedAreas: featureIds
+          .filter((id) => !selected.includes(id))
+          .flatMap((id) => features[id].layoutPaths)
+          .filter((path, index, paths) => paths.indexOf(path) === index),
       },
       null,
       2,
@@ -410,6 +487,7 @@ async function main() {
 
   await preflight();
   const configuration = await askForConfiguration(options);
+  await assertWritableSelection(configuration.selected);
   const generationPlan = plan(configuration.name, configuration.selected);
   printPlan(generationPlan);
 

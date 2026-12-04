@@ -18,9 +18,24 @@ test("generated manifest matches the initialized project", async () => {
 test("generated instructions name no absent application areas", async () => {
   const agents = await readFile("AGENTS.md", "utf8");
   assert.match(agents, /initialized with/);
-  for (const feature of ["nuxt", "astro", "supabase", "rust", "docs"]) {
-    if (!marker.features.includes(feature)) {
-      assert.doesNotMatch(agents.toLowerCase(), new RegExp(`apps/${feature}|crates/app`));
+  for (const section of [
+    ["nuxt", "Nuxt"],
+    ["pwa", "PWA"],
+    ["astro", "Astro"],
+    ["supabase", "Supabase"],
+    ["rust", "Rust"],
+    ["docs", "Documentation"],
+  ]) {
+    if (!marker.features.includes(section[0])) {
+      assert.doesNotMatch(agents, new RegExp(`^## ${section[1]}$`, "m"));
     }
   }
+});
+
+test("unselected paths are absent", async () => {
+  await Promise.all(
+    marker.unselectedAreas.map((path) =>
+      assert.rejects(access(path), { code: "ENOENT" }),
+    ),
+  );
 });

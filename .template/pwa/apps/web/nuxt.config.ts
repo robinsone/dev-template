@@ -4,11 +4,19 @@ export default defineNuxtConfig({
   pwa: {
     registerType: "autoUpdate",
     manifest: {
-      name: "Project application",
-      short_name: "Project",
-      description: "The project application",
+      name: "{{PROJECT_NAME}}",
+      short_name: "{{PROJECT_NAME}}",
+      description: "{{PROJECT_NAME}} application",
       display: "standalone",
       start_url: "/",
+      icons: [
+        {
+          src: "/icon.svg",
+          sizes: "any",
+          type: "image/svg+xml",
+          purpose: "any maskable",
+        },
+      ],
     },
   },
 });

@@ -1,5 +1,5 @@
 ## Supabase
 
-The database schema lives in `supabase/migrations`. Copy `.env.example` to `.env`, run `pnpm run db:start`, then use `pnpm run db:reset` to apply migrations from a clean local database.
+The database schema lives in `supabase/migrations`. The root package includes `@supabase/supabase-js`. Copy `.env.example` to `.env`, run `pnpm run db:start`, then use `pnpm run db:reset` to apply migrations from a clean local database.
 
 Write schema changes as new migration files. Do not edit an applied migration.

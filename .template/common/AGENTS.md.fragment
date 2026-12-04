@@ -19,4 +19,4 @@ This project was initialized with `{{FEATURE_LIST}}`. Trust `.template-initializ
 
 ## Boundaries and extension rules
 
-Keep framework code inside its selected application directory. Keep shared root commands in `package.json`. Keep packages from other ecosystems outside the pnpm workspace. Add a new optional area through the template registry in a fresh template clone, not by patching generated files in unrelated projects.
+Keep framework code inside its selected application directory. Keep shared root commands in `package.json`. Keep packages from other ecosystems outside the pnpm workspace. When you add an area, update its code, checks, root manifests, workflows, and these instructions in the same change.

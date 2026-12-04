@@ -19,6 +19,17 @@ for (const path of required) {
   await access(join(root, path));
 }
 
+for (const path of marker.unselectedAreas) {
+  try {
+    await access(join(root, path));
+    throw new Error(`${path} is present but its feature was not selected.`);
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      throw error;
+    }
+  }
+}
+
 if (rootPackage.name !== marker.name) {
   throw new Error(`package.json name ${rootPackage.name} does not match initialized name ${marker.name}.`);
 }
@@ -42,8 +53,8 @@ for (const workflow of [".github/workflows/ci.yml", ".github/workflows/renovate.
       throw new Error(`${workflow} uses odd YAML indentation.`);
     }
   }
-  if (!yaml.includes("\n")) {
-    throw new Error(`${workflow} is not a YAML document.`);
+  if (!yaml.includes("\njobs:\n") || !yaml.includes("\n      - ")) {
+    throw new Error(`${workflow} is missing a jobs list or workflow steps.`);
   }
 }
 

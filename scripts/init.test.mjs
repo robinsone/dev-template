@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -47,8 +47,10 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
   assert.deepEqual(manifest.workspaces, ["apps/web"]);
   assert.ok(manifest.scripts["check:web"]);
   assert.ok(!manifest.scripts["check:site"]);
+  assert.equal(manifest.dependencies["@supabase/supabase-js"], "^2.0.0");
 
   const webManifest = await json(join(root, "apps/web/package.json"));
+  assert.equal(webManifest.name, "nuxt-app-web");
   assert.equal(webManifest.dependencies.nuxt, "^4.2.0");
   assert.ok(webManifest.dependencies["@vite-pwa/nuxt"]);
   await stat(join(root, "apps/web/public/manifest.webmanifest"));
@@ -73,6 +75,8 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
   assert.match(agents, /supabase\/migrations/);
   assert.doesNotMatch(agents, /apps\/site/);
   assert.doesNotMatch(agents, /crates\/app/);
+  assert.doesNotMatch(agents, /^## Astro$/m);
+  assert.doesNotMatch(agents, /^## Rust$/m);
 
   const ci = await readFile(join(root, ".github/workflows/ci.yml"), "utf8");
   assert.match(ci, /pnpm run check:web/);
@@ -85,6 +89,11 @@ test("initializes Nuxt, PWA, Supabase, and docs in a copied template", async (t)
     encoding: "utf8",
   });
   assert.equal(generatedCheck.status, 0, generatedCheck.stderr);
+  const generatedTests = spawnSync(process.execPath, ["--test", "tests/project.test.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(generatedTests.status, 0, generatedTests.stderr);
 });
 
 test("rejects PWA without Nuxt without changing the template copy", async (t) => {
@@ -134,6 +143,9 @@ test("initializes Astro and Rust without JavaScript frameworks not selected", as
   assert.match(agents, /crates\/app/);
   assert.doesNotMatch(agents, /apps\/web/);
   assert.doesNotMatch(agents, /supabase\/migrations/);
+  assert.doesNotMatch(agents, /^## Nuxt$/m);
+  assert.doesNotMatch(agents, /^## PWA$/m);
+  assert.doesNotMatch(agents, /^## Supabase$/m);
 
   const ci = await readFile(join(root, ".github/workflows/ci.yml"), "utf8");
   assert.match(ci, /pnpm run check:site/);
@@ -146,6 +158,11 @@ test("initializes Astro and Rust without JavaScript frameworks not selected", as
     encoding: "utf8",
   });
   assert.equal(generatedCheck.status, 0, generatedCheck.stderr);
+  const generatedTests = spawnSync(process.execPath, ["--test", "tests/project.test.mjs"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(generatedTests.status, 0, generatedTests.stderr);
 });
 
 test("keeps the base project when every optional feature is off", async (t) => {
@@ -172,6 +189,44 @@ test("keeps the base project when every optional feature is off", async (t) => {
     encoding: "utf8",
   });
   assert.equal(generatedCheck.status, 0, generatedCheck.stderr);
+  const agents = await readFile(join(root, "AGENTS.md"), "utf8");
+  assert.doesNotMatch(
+    agents,
+    /^## (?:Nuxt|PWA|Astro|Supabase|Rust|Documentation)$/m,
+  );
+});
+
+test("preserves user files and refuses source-path collisions", async (t) => {
+  const root = await copiedTemplate(t);
+  await writeFile(join(root, "notes.txt"), "keep\n");
+  const successful = initialize(
+    root,
+    "--name",
+    "preserved",
+    "--features",
+    "none",
+    "--yes",
+  );
+  assert.equal(successful.status, 0, successful.stderr);
+  assert.equal(await readFile(join(root, "notes.txt"), "utf8"), "keep\n");
+
+  const colliding = await copiedTemplate(t);
+  await mkdir(join(colliding, "apps/site"), { recursive: true });
+  await writeFile(join(colliding, "apps/site/user.txt"), "do not replace\n");
+  const failed = initialize(
+    colliding,
+    "--name",
+    "collision",
+    "--features",
+    "astro",
+    "--yes",
+  );
+  assert.equal(failed.status, 2);
+  assert.match(failed.stderr, /Refusing to overwrite existing paths: apps\/site/);
+  assert.equal(
+    await readFile(join(colliding, "apps/site/user.txt"), "utf8"),
+    "do not replace\n",
+  );
 });
 
 test("rejects a repository with an initialization marker clearly", async (t) => {

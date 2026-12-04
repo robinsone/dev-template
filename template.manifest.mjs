@@ -1,7 +1,8 @@
 /**
  * @typedef {{
  *   from: string,
- *   to: string
+ *   to: string,
+ *   render?: boolean
  * }} SourcePath
  *
  * @typedef {{
@@ -99,8 +100,20 @@ export const features = Object.freeze({
     default: true,
     dependencies: Object.freeze(["nuxt"]),
     sourcePaths: Object.freeze([
-      { from: ".template/pwa/apps/web/nuxt.config.ts", to: "apps/web/nuxt.config.ts" },
-      { from: ".template/pwa/apps/web/public/manifest.webmanifest", to: "apps/web/public/manifest.webmanifest" },
+      {
+        from: ".template/pwa/apps/web/nuxt.config.ts",
+        to: "apps/web/nuxt.config.ts",
+        render: true,
+      },
+      {
+        from: ".template/pwa/apps/web/public/manifest.webmanifest",
+        to: "apps/web/public/manifest.webmanifest",
+        render: true,
+      },
+      {
+        from: ".template/pwa/apps/web/public/icon.svg",
+        to: "apps/web/public/icon.svg",
+      },
     ]),
     packageFragments: Object.freeze([
       { source: ".template/pwa/package.json.fragment", target: "apps/web/package.json" },
@@ -114,7 +127,10 @@ export const features = Object.freeze({
     tasks: NO_COMMANDS,
     ciCommands: NO_COMMANDS,
     workspacePackages: Object.freeze([]),
-    layoutPaths: Object.freeze(["apps/web/public/manifest.webmanifest"]),
+    layoutPaths: Object.freeze([
+      "apps/web/public/manifest.webmanifest",
+      "apps/web/public/icon.svg",
+    ]),
   }),
   astro: Object.freeze({
     id: "astro",
@@ -122,7 +138,9 @@ export const features = Object.freeze({
     description: "Astro site in apps/site",
     default: false,
     dependencies: Object.freeze([]),
-    sourcePaths: Object.freeze([{ from: ".template/astro/apps/site", to: "apps/site" }]),
+    sourcePaths: Object.freeze([
+      { from: ".template/astro/apps/site", to: "apps/site", render: true },
+    ]),
     packageFragments: Object.freeze([
       { source: ".template/astro/package.json.fragment", target: "package.json" },
     ]),
@@ -144,7 +162,11 @@ export const features = Object.freeze({
     default: true,
     dependencies: Object.freeze([]),
     sourcePaths: Object.freeze([
-      { from: ".template/supabase/supabase", to: "supabase" },
+      {
+        from: ".template/supabase/supabase",
+        to: "supabase",
+        render: true,
+      },
       { from: ".template/supabase/.env.example", to: ".env.example" },
     ]),
     packageFragments: Object.freeze([
@@ -180,7 +202,7 @@ export const features = Object.freeze({
       agents: Object.freeze([".template/rust/AGENTS.md.fragment"]),
       copilot: Object.freeze([".template/rust/copilot-instructions.md.fragment"]),
     }),
-    tools: Object.freeze({ rust: "stable" }),
+    tools: Object.freeze({ rust: "1" }),
     tasks: Object.freeze([
       { name: "rust:check", run: "cargo check --workspace" },
       { name: "rust:test", run: "cargo test --workspace" },

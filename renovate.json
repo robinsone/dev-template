@@ -2,6 +2,28 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "dependencyDashboard": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^template\\.manifest\\.mjs$/"],
+      "matchStrings": ["\"aqua:supabase/cli\": \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "supabase/cli"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^template\\.manifest\\.mjs$/"],
+      "matchStrings": ["rust: \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "rust-lang/rust"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.template/(pwa|supabase)/package\\.json\\.fragment$/"],
+      "matchStrings": ["\"(?<depName>@(vite-pwa/nuxt|supabase/supabase-js))\": \"(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "npm"
+    }
+  ],
   "packageRules": [
     {
       "matchPackageNames": ["nuxt", "/^@nuxt\\//", "@vite-pwa/nuxt"],
@@ -12,8 +34,12 @@
       "groupName": "Astro"
     },
     {
-      "matchPackageNames": ["supabase", "@supabase/supabase-js"],
+      "matchPackageNames": ["supabase", "supabase/cli", "@supabase/supabase-js"],
       "groupName": "Supabase"
+    },
+    {
+      "matchPackageNames": ["node", "pnpm", "supabase/cli", "rust-lang/rust"],
+      "groupName": "Toolchain"
     },
     {
       "matchManagers": ["github-actions"],

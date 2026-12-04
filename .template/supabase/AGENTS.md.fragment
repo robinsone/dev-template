@@ -1,6 +1,7 @@
 ## Supabase
 
 - Keep database configuration in `supabase/config.toml` and migrations in `supabase/migrations/`.
+- Keep the Supabase JavaScript client at the root package boundary.
 - Store schema changes in a new timestamped migration.
 - Keep row-level security policies in migrations.
 - Use `.env.example` for required variable names, never real credentials.

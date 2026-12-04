@@ -1,5 +1,5 @@
 {
-  "name": "@project/site",
+  "name": "{{PROJECT_NAME}}-site",
   "private": true,
   "type": "module",
   "scripts": {

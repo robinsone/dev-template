@@ -1,4 +1,7 @@
 {
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0"
+  },
   "scripts": {
     "db:start": "supabase start",
     "db:stop": "supabase stop",
